@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🗺️ Book Ride — Mumbai Auto Rickshaw</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: white; min-height: 100vh; }
+
+        .navbar {
+            background: rgba(255,255,255,0.04);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+        .navbar .brand { display: flex; align-items: center; gap: 12px; }
+        .navbar .brand span { font-size: 28px; }
+        .navbar .brand h2 { color: #FFB347; font-size: 18px; font-weight: 700; }
+        .navbar .brand p { color: rgba(255,255,255,0.4); font-size: 12px; }
+        .nav-links { display: flex; gap: 10px; align-items: center; }
+        .nav-links a { color: rgba(255,255,255,0.6); text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 14px; transition: all 0.3s; }
+        .nav-links a:hover, .nav-links a.active { background: rgba(255,179,71,0.1); color: #FFB347; }
+        .nav-links .logout { background: rgba(255,59,59,0.1); color: #ff6b6b; border: 1px solid rgba(255,59,59,0.2); }
+
+        .main { display: grid; grid-template-columns: 400px 1fr; height: calc(100vh - 70px); }
+
+        /* SIDEBAR */
+        .sidebar {
+            background: rgba(255,255,255,0.03);
+            border-right: 1px solid rgba(255,255,255,0.08);
+            padding: 25px;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 { color: #FFB347; font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { color: rgba(255,255,255,0.6); font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+        .form-group select, .form-group input {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+        .form-group select:focus, .form-group input:focus {
+            border-color: #FFB347;
+            background: rgba(255,179,71,0.06);
+        }
+        .form-group select option { background: #1a1a2e; color: white; }
+
+        .book-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #FFB347, #FF6B35);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 5px;
+        }
+        .book-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255,107,53,0.4); }
+        .book-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* RESULT */
+        .result-box {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 14px;
+            display: none;
+        }
+
+        .result-box.show { display: block; }
+
+        .result-status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .status-completed { background: rgba(76,175,80,0.15); color: #4CAF50; border: 1px solid rgba(76,175,80,0.3); }
+        .status-accepted  { background: rgba(33,150,243,0.15); color: #2196F3; border: 1px solid rgba(33,150,243,0.3); }
+        .status-declined  { background: rgba(255,59,59,0.15);  color: #ff6b6b; border: 1px solid rgba(255,59,59,0.3); }
+        .status-cancelled { background: rgba(255,152,0,0.15);  color: #FF9800; border: 1px solid rgba(255,152,0,0.3); }
+
+        .fare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .fare-item {
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .fare-item .f-label { color: rgba(255,255,255,0.4); font-size: 11px; text-transform: uppercase; }
+        .fare-item .f-value { color: #FFB347; font-size: 18px; font-weight: 800; margin-top: 4px; }
+
+        .share-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 13px;
+        }
+        .share-row:last-child { border-bottom: none; }
+        .share-row .s-name { color: rgba(255,255,255,0.6); }
+        .share-row .s-val  { color: #FFB347; font-weight: 700; }
+
+        .confidence-bar { margin-bottom: 8px; }
+        .conf-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; }
+        .conf-name { color: rgba(255,255,255,0.6); }
+        .conf-pct  { color: #FFB347; font-weight: 600; }
+        .conf-bg   { background: rgba(255,255,255,0.06); border-radius: 4px; height: 6px; }
+        .conf-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #FFB347, #FF6B35); transition: width 0.8s ease; }
+
+        .retry-btn {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255,107,53,0.15);
+            border: 1px solid rgba(255,107,53,0.3);
+            border-radius: 10px;
+            color: #FF6B35;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: all 0.3s;
+        }
+        .retry-btn:hover { background: rgba(255,107,53,0.25); }
+
+        /* MAP */
+        #map { height: 100%; width: 100%; }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 15px;
+            color: #FFB347;
+            font-size: 14px;
+        }
+        .loading.show { display: block; }
+
+        h3.section-title {
+            color: rgba(255,255,255,0.5);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin: 15px 0 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <div class="brand">
+        <span>🛺</span>
+        <div>
+            <h2>AUTO RICKSHAW UNION</h2>
+            <p>Mumbai Ride Sharing Platform</p>
+        </div>
+    </div>
+    <div class="nav-links">
+        <a href="/dashboard">📊 Dashboard</a>
+        <a href="/booking" class="active">🗺️ Book Ride</a>
+        <a href="/driver">🛺 Driver Panel</a>
+        <a href="/logout" class="logout">🚪 Logout</a>
+    </div>
+</nav>
+
+<div class="main">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <h2>🗺️ BOOK A RIDE</h2>
+
+        <div class="form-group">
+            <label>📍 Pickup Location</label>
+            <select id="pickup">
+                {% for loc in locations %}
+                <option value="{{ loc }}">{{ loc }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>🏁 Dropoff Location</label>
+            <select id="dropoff">
+                {% for loc in locations %}
+                <option value="{{ loc }}" {% if loop.index == 2 %}selected{% endif %}>{{ loc }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>📏 Distance (km)</label>
+            <input type="number" id="distance" value="5" min="0.5" max="50" step="0.5">
+        </div>
+
+        <div class="form-group">
+            <label>💳 Payment Method</label>
+            <select id="payment">
+                <option>Cash</option>
+                <option>UPI</option>
+                <option>Paytm</option>
+                <option>PhonePe</option>
+                <option>GooglePay</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>🕐 Hour of Day (0-23)</label>
+            <input type="number" id="hour" value="9" min="0" max="23">
+        </div>
+
+        <button class="book-btn" onclick="bookRide()">🛺 PREDICT RIDE STATUS</button>
+
+        <div class="loading" id="loading">⏳ Predicting ride status...</div>
+
+        <!-- RESULT BOX -->
+        <div class="result-box" id="resultBox">
+
+            <div class="result-status" id="resultStatus"></div>
+
+            <h3 class="section-title">💰 Fare & Profit Sharing</h3>
+            <div class="fare-grid">
+                <div class="fare-item">
+                    <div class="f-label">Total Fare</div>
+                    <div class="f-value" id="totalFare">-</div>
+                </div>
+                <div class="fare-item">
+                    <div class="f-label">Duration</div>
+                    <div class="f-value" id="duration">-</div>
+                </div>
+            </div>
+
+            <div class="share-row">
+                <span class="s-name">🛺 Driver (80%)</span>
+                <span class="s-val" id="driverEarn">-</span>
+            </div>
+            <div class="share-row">
+                <span class="s-name">👨‍💼 Admin (10%)</span>
+                <span class="s-val" id="adminEarn">-</span>
+            </div>
+            <div class="share-row">
+                <span class="s-name">🤝 Union (10%)</span>
+                <span class="s-val" id="unionEarn">-</span>
+            </div>
+
+            <h3 class="section-title" style="margin-top:15px;">📊 Confidence Scores</h3>
+            <div id="confidenceScores"></div>
+
+            <button class="retry-btn" id="retryBtn" onclick="retryRide()" style="display:none;">
+                🔄 DECLINED — Find Another Ride
+            </button>
+
+        </div>
+    </div>
+
+    <!-- MAP -->
+    <div id="map"></div>
+</div>
+
+<script>
+    // Mumbai GPS locations
+    const LOCATIONS = {{ locations_gps | tojson }};
+
+    // Init map centered on Mumbai
+    const map = L.map('map').setView([19.0760, 72.8777], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    let pickupMarker  = null;
+    let dropoffMarker = null;
+    let routeLine     = null;
+
+    const pickupIcon = L.divIcon({
+        html: '<div style="font-size:28px;">📍</div>',
+        iconSize: [30,30], iconAnchor: [15,30], className: ''
+    });
+
+    const dropoffIcon = L.divIcon({
+        html: '<div style="font-size:28px;">🏁</div>',
+        iconSize: [30,30], iconAnchor: [15,30], className: ''
+    });
+
+    const rickshawIcon = L.divIcon({
+        html: '<div style="font-size:28px;">🛺</div>',
+        iconSize: [30,30], iconAnchor: [15,30], className: ''
+    });
+
+    function updateMap(pickupName, dropoffName) {
+        const p = LOCATIONS[pickupName];
+        const d = LOCATIONS[dropoffName];
+        if (!p || !d) return;
+
+        if (pickupMarker)  map.removeLayer(pickupMarker);
+        if (dropoffMarker) map.removeLayer(dropoffMarker);
+        if (routeLine)     map.removeLayer(routeLine);
+
+        pickupMarker  = L.marker([p[0], p[1]], {icon: pickupIcon})
+            .addTo(map).bindPopup(`<b>📍 Pickup</b><br>${pickupName}`).openPopup();
+
+        dropoffMarker = L.marker([d[0], d[1]], {icon: dropoffIcon})
+            .addTo(map).bindPopup(`<b>🏁 Dropoff</b><br>${dropoffName}`);
+
+        routeLine = L.polyline([[p[0],p[1]], [d[0],d[1]]], {
+            color: '#FFB347', weight: 4, opacity: 0.8, dashArray: '10,8'
+        }).addTo(map);
+
+        map.fitBounds([[p[0],p[1]], [d[0],d[1]]], {padding: [60,60]});
+    }
+
+    // Update map on location change
+    document.getElementById('pickup').addEventListener('change', function() {
+        updateMap(this.value, document.getElementById('dropoff').value);
+    });
+    document.getElementById('dropoff').addEventListener('change', function() {
+        updateMap(document.getElementById('pickup').value, this.value);
+    });
+
+    // Initial map render
+    const locs = Object.keys(LOCATIONS);
+    updateMap(locs[0], locs[1]);
+
+    async function bookRide() {
+        const pickup   = document.getElementById('pickup').value;
+        const dropoff  = document.getElementById('dropoff').value;
+        const distance = parseFloat(document.getElementById('distance').value);
+        const payment  = document.getElementById('payment').value;
+        const hour     = parseInt(document.getElementById('hour').value);
+
+        if (pickup === dropoff) {
+            alert('⚠️ Pickup and Dropoff cannot be the same!');
+            return;
+        }
+
+        document.getElementById('loading').classList.add('show');
+        document.getElementById('resultBox').classList.remove('show');
+
+        updateMap(pickup, dropoff);
+
+        try {
+            const res = await fetch('/predict', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({pickup, dropoff, distance_km: distance, payment, hour})
+            });
+
+            const data = await res.json();
+            document.getElementById('loading').classList.remove('show');
+            showResult(data);
+
+        } catch(e) {
+            document.getElementById('loading').classList.remove('show');
+            alert('❌ Error predicting ride. Please try again.');
+        }
+    }
+
+    function showResult(data) {
+        const box    = document.getElementById('resultBox');
+        const status = data.status.toUpperCase();
+
+        // Status badge
+        const statusEl = document.getElementById('resultStatus');
+        statusEl.className = 'result-status status-' + data.status;
+        const icons = {completed:'✅', accepted:'🔄', declined:'❌', cancelled:'🚫'};
+        statusEl.textContent = (icons[data.status] || '') + ' ' + status;
+
+        // Fare info
+        document.getElementById('totalFare').textContent  = '₹' + data.fare;
+        document.getElementById('duration').textContent   = data.duration_min + ' min';
+        document.getElementById('driverEarn').textContent = '₹' + data.driver_earn;
+        document.getElementById('adminEarn').textContent  = '₹' + data.admin_earn;
+        document.getElementById('unionEarn').textContent  = '₹' + data.union_earn;
+
+        // Confidence scores
+        const confDiv = document.getElementById('confidenceScores');
+        confDiv.innerHTML = '';
+        for (const [cls, pct] of Object.entries(data.confidence)) {
+            confDiv.innerHTML += `
+                <div class="confidence-bar">
+                    <div class="conf-header">
+                        <span class="conf-name">${cls}</span>
+                        <span class="conf-pct">${pct}%</span>
+                    </div>
+                    <div class="conf-bg">
+                        <div class="conf-fill" style="width:${pct}%"></div>
+                    </div>
+                </div>`;
+        }
+
+        // Show retry button if declined
+        const retryBtn = document.getElementById('retryBtn');
+        retryBtn.style.display = (data.status === 'declined') ? 'block' : 'none';
+
+        box.classList.add('show');
+    }
+
+    function retryRide() {
+        // Change dropoff to find another ride
+        const dropoffEl = document.getElementById('dropoff');
+        const options   = Array.from(dropoffEl.options);
+        const current   = dropoffEl.value;
+        const next      = options.find(o => o.value !== current && o.value !== document.getElementById('pickup').value);
+        if (next) dropoffEl.value = next.value;
+        bookRide();
+    }
+</script>
+
+</body>
+</html>

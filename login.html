@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛺 Mumbai Auto Rickshaw Union</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-container {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 50px 40px;
+            width: 420px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .logo .icon {
+            font-size: 60px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .logo h1 {
+            color: #FFB347;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .logo p {
+            color: rgba(255,255,255,0.5);
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .badge {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .badge span {
+            background: rgba(255,179,71,0.15);
+            color: #FFB347;
+            border: 1px solid rgba(255,179,71,0.3);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            color: rgba(255,255,255,0.7);
+            font-size: 13px;
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: #FFB347;
+            background: rgba(255,179,71,0.08);
+            box-shadow: 0 0 0 3px rgba(255,179,71,0.15);
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255,255,255,0.3);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #FFB347, #FF6B35);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255,107,53,0.4);
+        }
+
+        .error {
+            background: rgba(255,59,59,0.15);
+            border: 1px solid rgba(255,59,59,0.3);
+            color: #ff6b6b;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .share-info {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .share-item {
+            text-align: center;
+        }
+
+        .share-item .percent {
+            color: #FFB347;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .share-item .label {
+            color: rgba(255,255,255,0.4);
+            font-size: 10px;
+            display: block;
+        }
+
+        .divider {
+            color: rgba(255,255,255,0.1);
+            font-size: 20px;
+            padding-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="logo">
+            <span class="icon">🛺</span>
+            <h1>AUTO RICKSHAW UNION</h1>
+            <p>Mumbai Ride Sharing Platform</p>
+        </div>
+
+        <div class="badge">
+            <span>🏙️ Mumbai</span>
+            <span>🤝 Union Managed</span>
+            <span>🇮🇳 Maharashtra</span>
+        </div>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST">
+            <div class="form-group">
+                <label>👤 USERNAME</label>
+                <input type="text" name="username" placeholder="Enter username" required>
+            </div>
+            <div class="form-group">
+                <label>🔒 PASSWORD</label>
+                <input type="password" name="password" placeholder="Enter password" required>
+            </div>
+            <button type="submit" class="login-btn">🚀 LOGIN TO DASHBOARD</button>
+        </form>
+
+        <div class="share-info">
+            <div class="share-item">
+                <div class="percent">80%</div>
+                <span class="label">Driver</span>
+            </div>
+            <div class="divider">|</div>
+            <div class="share-item">
+                <div class="percent">10%</div>
+                <span class="label">Admin</span>
+            </div>
+            <div class="divider">|</div>
+            <div class="share-item">
+                <div class="percent">10%</div>
+                <span class="label">Union</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

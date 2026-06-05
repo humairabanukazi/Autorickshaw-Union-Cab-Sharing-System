@@ -1,0 +1,16 @@
+MUMBAI AUTO RICKSHAW — CLASSIFICATION REPORT
+==================================================
+
+Test Accuracy : 94.38%
+F1 Score      : 94.37%
+
+              precision    recall  f1-score   support
+
+    accepted       0.97      0.95      0.96        40
+   cancelled       1.00      1.00      1.00        40
+   completed       0.90      0.88      0.89        40
+    declined       0.90      0.95      0.93        40
+
+    accuracy                           0.94       160
+   macro avg       0.94      0.94      0.94       160
+weighted avg       0.94      0.94      0.94       160

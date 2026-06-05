@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛺 Driver Panel — Mumbai Auto Rickshaw</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: white; min-height: 100vh; }
+
+        .navbar {
+            background: rgba(255,255,255,0.04);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+        .navbar .brand { display: flex; align-items: center; gap: 12px; }
+        .navbar .brand span { font-size: 28px; }
+        .navbar .brand h2 { color: #FFB347; font-size: 18px; font-weight: 700; }
+        .navbar .brand p  { color: rgba(255,255,255,0.4); font-size: 12px; }
+        .nav-links { display: flex; gap: 10px; align-items: center; }
+        .nav-links a { color: rgba(255,255,255,0.6); text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 14px; transition: all 0.3s; }
+        .nav-links a:hover, .nav-links a.active { background: rgba(255,179,71,0.1); color: #FFB347; }
+        .nav-links .logout { background: rgba(255,59,59,0.1); color: #ff6b6b; border: 1px solid rgba(255,59,59,0.2); }
+
+        .main { display: grid; grid-template-columns: 420px 1fr; height: calc(100vh - 70px); }
+
+        /* SIDEBAR */
+        .sidebar {
+            background: rgba(255,255,255,0.03);
+            border-right: 1px solid rgba(255,255,255,0.08);
+            padding: 25px;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 { color: #FFB347; font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+        .sidebar .sub { color: rgba(255,255,255,0.4); font-size: 12px; margin-bottom: 20px; }
+
+        /* DRIVER STATUS */
+        .driver-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: rgba(76,175,80,0.08);
+            border: 1px solid rgba(76,175,80,0.2);
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .status-dot {
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            background: #4CAF50;
+            box-shadow: 0 0 10px #4CAF50;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%,100% { transform: scale(1); opacity:1; }
+            50%      { transform: scale(1.3); opacity:0.7; }
+        }
+        .driver-status .d-name { color: white; font-size: 14px; font-weight: 600; }
+        .driver-status .d-sub  { color: rgba(255,255,255,0.4); font-size: 11px; }
+
+        /* INCOMING RIDE */
+        .ride-request {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,179,71,0.2);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .ride-request.show { display: block; }
+
+        .ride-request h3 {
+            color: #FFB347;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ride-detail {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 13px;
+        }
+        .ride-detail:last-of-type { border-bottom: none; }
+        .ride-detail .rd-label { color: rgba(255,255,255,0.4); }
+        .ride-detail .rd-value { color: white; font-weight: 600; }
+        .ride-detail .rd-earn  { color: #4CAF50; font-weight: 700; }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .accept-btn {
+            padding: 14px;
+            background: linear-gradient(135deg, #4CAF50, #81C784);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .accept-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(76,175,80,0.4); }
+
+        .decline-btn {
+            padding: 14px;
+            background: linear-gradient(135deg, #f44336, #e57373);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .decline-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(244,67,54,0.4); }
+
+        /* RESULT */
+        .ride-result {
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 15px;
+            font-weight: 700;
+            display: none;
+        }
+        .ride-result.show { display: block; }
+        .result-accepted  { background: rgba(76,175,80,0.15);  border: 1px solid rgba(76,175,80,0.3);  color: #4CAF50; }
+        .result-declined  { background: rgba(244,67,54,0.15);  border: 1px solid rgba(244,67,54,0.3);  color: #f44336; }
+        .result-searching { background: rgba(255,179,71,0.15); border: 1px solid rgba(255,179,71,0.3); color: #FFB347; }
+
+        /* EARNINGS SUMMARY */
+        .earnings {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .earnings h3 { color: #FFB347; font-size: 14px; font-weight: 700; margin-bottom: 15px; }
+
+        .earn-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .earn-item { text-align: center; padding: 12px; background: rgba(255,255,255,0.04); border-radius: 10px; }
+        .earn-item .e-val   { font-size: 18px; font-weight: 800; }
+        .earn-item .e-label { color: rgba(255,255,255,0.4); font-size: 10px; margin-top: 3px; text-transform: uppercase; }
+
+        /* HISTORY */
+        .history { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 20px; }
+        .history h3 { color: #FFB347; font-size: 14px; font-weight: 700; margin-bottom: 15px; }
+
+        .hist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 12px;
+        }
+        .hist-item:last-child { border-bottom: none; }
+        .hist-route { color: rgba(255,255,255,0.7); }
+        .hist-fare  { color: #FFB347; font-weight: 700; }
+        .hist-badge { padding: 3px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+        .hb-accepted { background: rgba(76,175,80,0.15);  color: #4CAF50; }
+        .hb-declined { background: rgba(244,67,54,0.15);  color: #f44336; }
+
+        .new-ride-btn {
+            width: 100%;
+            padding: 13px;
+            background: rgba(255,179,71,0.1);
+            border: 1px solid rgba(255,179,71,0.3);
+            border-radius: 10px;
+            color: #FFB347;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+        .new-ride-btn:hover { background: rgba(255,179,71,0.2); }
+
+        #map { height: 100%; width: 100%; }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <div class="brand">
+        <span>🛺</span>
+        <div>
+            <h2>AUTO RICKSHAW UNION</h2>
+            <p>Mumbai Ride Sharing Platform</p>
+        </div>
+    </div>
+    <div class="nav-links">
+        <a href="/dashboard">📊 Dashboard</a>
+        <a href="/booking">🗺️ Book Ride</a>
+        <a href="/driver" class="active">🛺 Driver Panel</a>
+        <a href="/logout" class="logout">🚪 Logout</a>
+    </div>
+</nav>
+
+<div class="main">
+    <div class="sidebar">
+        <h2>🛺 DRIVER PANEL</h2>
+        <p class="sub">Accept or decline incoming ride requests</p>
+
+        <!-- DRIVER STATUS -->
+        <div class="driver-status">
+            <div class="status-dot"></div>
+            <div>
+                <div class="d-name">{{ user | capitalize }} — Online</div>
+                <div class="d-sub">Mumbai Auto Rickshaw Union</div>
+            </div>
+        </div>
+
+        <!-- RESULT MESSAGE -->
+        <div class="ride-result" id="rideResult"></div>
+
+        <!-- NEW RIDE BUTTON -->
+        <button class="new-ride-btn" onclick="generateRide()">
+            🔔 Get New Ride Request
+        </button>
+
+        <!-- INCOMING RIDE REQUEST -->
+        <div class="ride-request" id="rideRequest">
+            <h3>🔔 Incoming Ride Request</h3>
+
+            <div class="ride-detail">
+                <span class="rd-label">📍 Pickup</span>
+                <span class="rd-value" id="reqPickup">-</span>
+            </div>
+            <div class="ride-detail">
+                <span class="rd-label">🏁 Dropoff</span>
+                <span class="rd-value" id="reqDropoff">-</span>
+            </div>
+            <div class="ride-detail">
+                <span class="rd-label">📏 Distance</span>
+                <span class="rd-value" id="reqDistance">-</span>
+            </div>
+            <div class="ride-detail">
+                <span class="rd-label">💳 Payment</span>
+                <span class="rd-value" id="reqPayment">-</span>
+            </div>
+            <div class="ride-detail">
+                <span class="rd-label">💰 Total Fare</span>
+                <span class="rd-value" id="reqFare">-</span>
+            </div>
+            <div class="ride-detail">
+                <span class="rd-label">🛺 Your Earning (80%)</span>
+                <span class="rd-earn" id="reqEarning">-</span>
+            </div>
+
+            <div class="action-buttons">
+                <button class="accept-btn" onclick="acceptRide()">✅ ACCEPT</button>
+                <button class="decline-btn" onclick="declineRide()">❌ DECLINE</button>
+            </div>
+        </div>
+
+        <!-- EARNINGS SUMMARY -->
+        <div class="earnings">
+            <h3>💰 Today's Earnings</h3>
+            <div class="earn-grid">
+                <div class="earn-item">
+                    <div class="e-val" style="color:#4CAF50;" id="totalEarned">₹0</div>
+                    <div class="e-label">My Earnings</div>
+                </div>
+                <div class="earn-item">
+                    <div class="e-val" style="color:#2196F3;" id="ridesAccepted">0</div>
+                    <div class="e-label">Accepted</div>
+                </div>
+                <div class="earn-item">
+                    <div class="e-val" style="color:#f44336;" id="ridesDeclined">0</div>
+                    <div class="e-label">Declined</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="history">
+            <h3>📋 Ride History</h3>
+            <div id="historyList">
+                <p style="color:rgba(255,255,255,0.3); font-size:13px; text-align:center; padding:20px 0;">
+                    No rides yet — click "Get New Ride Request"
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAP -->
+    <div id="map"></div>
+</div>
+
+<script>
+    const LOCATIONS = {
+        "Andheri West"  : [19.1364, 72.8296],
+        "Andheri East"  : [19.1136, 72.8697],
+        "Bandra West"   : [19.0596, 72.8295],
+        "Bandra East"   : [19.0544, 72.8406],
+        "Dadar"         : [19.0178, 72.8478],
+        "Kurla"         : [19.0728, 72.8826],
+        "Thane"         : [19.2183, 72.9781],
+        "Borivali"      : [19.2307, 72.8567],
+        "Malad"         : [19.1871, 72.8487],
+        "Goregaon"      : [19.1663, 72.8526],
+        "Santacruz"     : [19.0815, 72.8397],
+        "Vile Parle"    : [19.1024, 72.8494],
+        "Ghatkopar"     : [19.0863, 72.9078],
+        "Powai"         : [19.1197, 72.9057],
+        "Chembur"       : [19.0522, 72.8993],
+        "Colaba"        : [18.9067, 72.8147],
+        "Worli"         : [19.0098, 72.8182],
+        "Juhu"          : [19.1037, 72.8267],
+        "Bhandup"       : [19.1450, 72.9400],
+        "Mira Road"     : [19.2813, 72.8671],
+    };
+
+    const locNames   = Object.keys(LOCATIONS);
+    const payments   = ["Cash","UPI","Paytm","PhonePe","GooglePay"];
+
+    let totalEarned   = 0;
+    let ridesAccepted = 0;
+    let ridesDeclined = 0;
+    let currentRide   = null;
+
+    // Init map
+    const map = L.map('map').setView([19.0760, 72.8777], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    let pickupMarker  = null;
+    let dropoffMarker = null;
+    let routeLine     = null;
+
+    const pickupIcon = L.divIcon({ html:'<div style="font-size:28px;">📍</div>', iconSize:[30,30], iconAnchor:[15,30], className:'' });
+    const dropoffIcon= L.divIcon({ html:'<div style="font-size:28px;">🏁</div>', iconSize:[30,30], iconAnchor:[15,30], className:'' });
+
+    function updateMap(pickup, dropoff) {
+        const p = LOCATIONS[pickup];
+        const d = LOCATIONS[dropoff];
+        if (!p || !d) return;
+
+        if (pickupMarker)  map.removeLayer(pickupMarker);
+        if (dropoffMarker) map.removeLayer(dropoffMarker);
+        if (routeLine)     map.removeLayer(routeLine);
+
+        pickupMarker  = L.marker(p, {icon: pickupIcon}).addTo(map)
+            .bindPopup(`<b>📍 Pickup</b><br>${pickup}`).openPopup();
+        dropoffMarker = L.marker(d, {icon: dropoffIcon}).addTo(map)
+            .bindPopup(`<b>🏁 Dropoff</b><br>${dropoff}`);
+        routeLine = L.polyline([p, d], {
+            color:'#FFB347', weight:4, opacity:0.8, dashArray:'10,8'
+        }).addTo(map);
+
+        map.fitBounds([p, d], {padding:[60,60]});
+    }
+
+    function calcFare(dist) {
+        if (dist <= 1.5) return 21.0;
+        return Math.round((21 + (dist - 1.5) * 15) * 100) / 100;
+    }
+
+    function getRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function generateRide() {
+        // Pick random pickup & dropoff
+        let pickup  = getRandom(locNames);
+        let dropoff = getRandom(locNames.filter(l => l !== pickup));
+        let dist    = Math.round((Math.random() * 18 + 1) * 10) / 10;
+        let payment = getRandom(payments);
+        let fare    = calcFare(dist);
+        let earning = Math.round(fare * 0.80 * 100) / 100;
+
+        currentRide = { pickup, dropoff, dist, payment, fare, earning };
+
+        // Update UI
+        document.getElementById('reqPickup').textContent   = pickup;
+        document.getElementById('reqDropoff').textContent  = dropoff;
+        document.getElementById('reqDistance').textContent = dist + ' km';
+        document.getElementById('reqPayment').textContent  = payment;
+        document.getElementById('reqFare').textContent     = '₹' + fare;
+        document.getElementById('reqEarning').textContent  = '₹' + earning;
+
+        document.getElementById('rideRequest').classList.add('show');
+
+        const resultEl = document.getElementById('rideResult');
+        resultEl.className = 'ride-result';
+        resultEl.classList.remove('show');
+
+        updateMap(pickup, dropoff);
+    }
+
+    function acceptRide() {
+        if (!currentRide) return;
+
+        ridesAccepted++;
+        totalEarned = Math.round((totalEarned + currentRide.earning) * 100) / 100;
+
+        document.getElementById('totalEarned').textContent   = '₹' + totalEarned;
+        document.getElementById('ridesAccepted').textContent = ridesAccepted;
+
+        addHistory(currentRide, 'accepted');
+
+        const resultEl = document.getElementById('rideResult');
+        resultEl.className = 'ride-result result-accepted show';
+        resultEl.innerHTML = '✅ Ride ACCEPTED! Heading to pickup — ' + currentRide.pickup;
+
+        document.getElementById('rideRequest').classList.remove('show');
+        currentRide = null;
+    }
+
+    function declineRide() {
+        if (!currentRide) return;
+
+        ridesDeclined++;
+        document.getElementById('ridesDeclined').textContent = ridesDeclined;
+
+        addHistory(currentRide, 'declined');
+
+        const resultEl = document.getElementById('rideResult');
+        resultEl.className = 'ride-result result-searching show';
+        resultEl.innerHTML = '❌ Ride DECLINED — 🔄 Searching for another ride...';
+
+        document.getElementById('rideRequest').classList.remove('show');
+        currentRide = null;
+
+        // Auto find new ride after 2 seconds
+        setTimeout(() => { generateRide(); }, 2000);
+    }
+
+    function addHistory(ride, status) {
+        const histList = document.getElementById('historyList');
+        const isEmpty  = histList.querySelector('p');
+        if (isEmpty) histList.innerHTML = '';
+
+        const badgeClass = status === 'accepted' ? 'hb-accepted' : 'hb-declined';
+        const badgeText  = status === 'accepted' ? '✅ Accepted' : '❌ Declined';
+
+        const item = document.createElement('div');
+        item.className = 'hist-item';
+        item.innerHTML = `
+            <span class="hist-route">${ride.pickup} → ${ride.dropoff}</span>
+            <span class="hist-fare">₹${ride.fare}</span>
+            <span class="hist-badge ${badgeClass}">${badgeText}</span>
+        `;
+        histList.insertBefore(item, histList.firstChild);
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛺 Dashboard — Mumbai Auto Rickshaw Union</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: white; min-height: 100vh; }
+
+        .navbar {
+            background: rgba(255,255,255,0.04);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        .navbar .brand { display: flex; align-items: center; gap: 12px; }
+        .navbar .brand span { font-size: 28px; }
+        .navbar .brand h2 { color: #FFB347; font-size: 18px; font-weight: 700; }
+        .navbar .brand p { color: rgba(255,255,255,0.4); font-size: 12px; }
+        .nav-links { display: flex; gap: 10px; align-items: center; }
+        .nav-links a { color: rgba(255,255,255,0.6); text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: all 0.3s; }
+        .nav-links a:hover, .nav-links a.active { background: rgba(255,179,71,0.1); color: #FFB347; }
+        .nav-links .logout { background: rgba(255,59,59,0.1); color: #ff6b6b; border: 1px solid rgba(255,59,59,0.2); }
+
+        .main { padding: 30px; }
+
+        .welcome { margin-bottom: 25px; }
+        .welcome h1 { font-size: 26px; font-weight: 700; }
+        .welcome h1 span { color: #FFB347; }
+        .welcome p { color: rgba(255,255,255,0.4); margin-top: 5px; font-size: 13px; }
+
+        /* STATS GRID */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 22px;
+            transition: all 0.3s;
+        }
+        .stat-card:hover { border-color: rgba(255,179,71,0.3); transform: translateY(-3px); }
+        .stat-card .icon { font-size: 30px; margin-bottom: 10px; }
+        .stat-card .value { font-size: 26px; font-weight: 800; color: #FFB347; }
+        .stat-card .label { color: rgba(255,255,255,0.4); font-size: 12px; margin-top: 4px; }
+        .stat-card .sub { color: rgba(255,255,255,0.25); font-size: 11px; margin-top: 2px; }
+
+        /* CARDS */
+        .card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 22px;
+            margin-bottom: 20px;
+        }
+        .card h3 {
+            color: #FFB347;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 18px;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+
+        /* PROFIT SHARING */
+        .share-bar { margin-bottom: 16px; }
+        .share-bar .header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .share-bar .name { color: rgba(255,255,255,0.7); font-size: 13px; font-weight: 600; }
+        .share-bar .amount { color: #FFB347; font-size: 13px; font-weight: 700; }
+        .bar-bg { background: rgba(255,255,255,0.06); border-radius: 8px; height: 10px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 8px; }
+
+        /* MODEL INFO */
+        .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .model-item { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 14px; }
+        .model-item .m-label { color: rgba(255,255,255,0.4); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .model-item .m-value { color: #FFB347; font-size: 20px; font-weight: 800; margin-top: 4px; }
+
+        /* STATUS */
+        .status-list { list-style: none; }
+        .status-list li { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .status-list li:last-child { border-bottom: none; }
+        .status-list .s-name { color: rgba(255,255,255,0.7); font-size: 13px; }
+        .status-badge { padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .badge-completed { background: rgba(76,175,80,0.15); color: #4CAF50; }
+        .badge-declined  { background: rgba(255,59,59,0.15);  color: #ff6b6b; }
+        .badge-accepted  { background: rgba(33,150,243,0.15); color: #2196F3; }
+        .badge-cancelled { background: rgba(255,152,0,0.15);  color: #FF9800; }
+
+        /* QUICK ACTIONS */
+        .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .action-btn { display: flex; align-items: center; gap: 12px; padding: 16px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; text-decoration: none; color: white; transition: all 0.3s; }
+        .action-btn:hover { border-color: rgba(255,179,71,0.4); background: rgba(255,179,71,0.08); transform: translateY(-2px); }
+        .action-btn .a-icon { font-size: 26px; }
+        .action-btn .a-title { font-size: 13px; font-weight: 600; }
+        .action-btn .a-sub { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+
+        /* CHART CONTAINERS */
+        .chart-container { position: relative; width: 100%; }
+        .chart-container canvas { max-width: 100%; }
+
+        /* EARNINGS SUMMARY ROW */
+        .earn-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .earn-box {
+            background: rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .earn-box .e-val { font-size: 20px; font-weight: 800; }
+        .earn-box .e-label { color: rgba(255,255,255,0.4); font-size: 11px; margin-top: 3px; text-transform: uppercase; }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255,255,255,0.2);
+            font-size: 12px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <div class="brand">
+        <span>🛺</span>
+        <div>
+            <h2>AUTO RICKSHAW UNION</h2>
+            <p>Mumbai Ride Sharing Platform</p>
+        </div>
+    </div>
+    <div class="nav-links">
+        <a href="/dashboard" class="active">📊 Dashboard</a>
+        <a href="/booking">🗺️ Book Ride</a>
+        <a href="/driver">🛺 Driver Panel</a>
+        <a href="/logout" class="logout">🚪 Logout</a>
+    </div>
+</nav>
+
+<div class="main">
+
+    <div class="welcome">
+        <h1>Welcome back, <span>{{ user | capitalize }}</span> 👋</h1>
+        <p>Role: {{ role | upper }} — Mumbai Auto Rickshaw Union Platform</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="icon">🎯</div>
+            <div class="value">{{ results.test_accuracy }}%</div>
+            <div class="label">Model Accuracy</div>
+            <div class="sub">Random Forest Classifier</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">📊</div>
+            <div class="value">{{ results.f1_score }}%</div>
+            <div class="label">F1 Score</div>
+            <div class="sub">Weighted Average</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">🛺</div>
+            <div class="value">{{ results.total_rows }}</div>
+            <div class="label">Total Rides</div>
+            <div class="sub">Mumbai Dataset</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">📍</div>
+            <div class="value">35</div>
+            <div class="label">Mumbai Locations</div>
+            <div class="sub">GPS Enabled</div>
+        </div>
+    </div>
+
+    <!-- ROW 1: Profit Sharing + Model Info -->
+    <div class="grid-2">
+        <div class="card">
+            <h3>💰 PROFIT SHARING BREAKDOWN</h3>
+            <div class="share-bar">
+                <div class="header"><span class="name">🛺 Driver Earnings</span><span class="amount">80%</span></div>
+                <div class="bar-bg"><div class="bar-fill" style="width:80%;background:linear-gradient(90deg,#4CAF50,#81C784);"></div></div>
+            </div>
+            <div class="share-bar">
+                <div class="header"><span class="name">👨‍💼 Admin Earnings</span><span class="amount">10%</span></div>
+                <div class="bar-bg"><div class="bar-fill" style="width:10%;background:linear-gradient(90deg,#2196F3,#64B5F6);"></div></div>
+            </div>
+            <div class="share-bar">
+                <div class="header"><span class="name">🤝 Union Earnings</span><span class="amount">10%</span></div>
+                <div class="bar-bg"><div class="bar-fill" style="width:10%;background:linear-gradient(90deg,#FFB347,#FFD700);"></div></div>
+            </div>
+            <div style="margin-top:16px;padding:14px;background:rgba(255,179,71,0.06);border-radius:10px;border:1px solid rgba(255,179,71,0.15);">
+                <p style="color:rgba(255,255,255,0.4);font-size:12px;">Example: Fare of ₹100</p>
+                <div style="display:flex;gap:20px;margin-top:8px;">
+                    <span style="color:#4CAF50;font-size:13px;font-weight:700;">Driver: ₹80</span>
+                    <span style="color:#2196F3;font-size:13px;font-weight:700;">Admin: ₹10</span>
+                    <span style="color:#FFB347;font-size:13px;font-weight:700;">Union: ₹10</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>🤖 MODEL INFORMATION</h3>
+            <div class="model-grid">
+                <div class="model-item"><div class="m-label">Test Accuracy</div><div class="m-value">{{ results.test_accuracy }}%</div></div>
+                <div class="model-item"><div class="m-label">F1 Score</div><div class="m-value">{{ results.f1_score }}%</div></div>
+                <div class="model-item"><div class="m-label">CV Score</div><div class="m-value">{{ results.cv_mean }}%</div></div>
+                <div class="model-item"><div class="m-label">Train Rows</div><div class="m-value">{{ results.train_rows }}</div></div>
+            </div>
+            <div style="margin-top:14px;padding:12px;background:rgba(76,175,80,0.08);border-radius:10px;border:1px solid rgba(76,175,80,0.2);">
+                <p style="color:#4CAF50;font-size:13px;font-weight:600;">✅ Model Status: Active & Ready</p>
+                <p style="color:rgba(255,255,255,0.4);font-size:11px;margin-top:4px;">Trained: {{ results.trained_on }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 2: Daily Earnings Bar Chart + Monthly Line Chart -->
+    <div class="grid-2">
+        <div class="card">
+            <h3>📅 DAY-WISE EARNINGS (Last 7 Days)</h3>
+            <div class="earn-summary">
+                <div class="earn-box">
+                    <div class="e-val" style="color:#4CAF50;">₹8,420</div>
+                    <div class="e-label">This Week</div>
+                </div>
+                <div class="earn-box">
+                    <div class="e-val" style="color:#2196F3;">₹1,204</div>
+                    <div class="e-label">Today</div>
+                </div>
+                <div class="earn-box">
+                    <div class="e-val" style="color:#FFB347;">₹963</div>
+                    <div class="e-label">Avg/Day</div>
+                </div>
+            </div>
+            <div class="chart-container" style="height:220px;">
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>📆 MONTH-WISE EARNINGS (2024)</h3>
+            <div class="earn-summary">
+                <div class="earn-box">
+                    <div class="e-val" style="color:#4CAF50;">₹1,00,124</div>
+                    <div class="e-label">Total Yearly</div>
+                </div>
+                <div class="earn-box">
+                    <div class="e-val" style="color:#2196F3;">₹8,343</div>
+                    <div class="e-label">Avg/Month</div>
+                </div>
+                <div class="earn-box">
+                    <div class="e-val" style="color:#FFB347;">Dec ↑</div>
+                    <div class="e-label">Peak Month</div>
+                </div>
+            </div>
+            <div class="chart-container" style="height:220px;">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 3: Ride Status Donut + Profit Split Pie + Payment Method -->
+    <div class="grid-3">
+        <div class="card">
+            <h3>🛺 RIDE STATUS DISTRIBUTION</h3>
+            <div class="chart-container" style="height:220px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>💰 PROFIT SPLIT PIE</h3>
+            <div class="chart-container" style="height:220px;">
+                <canvas id="profitChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>💳 PAYMENT METHOD SPLIT</h3>
+            <div class="chart-container" style="height:220px;">
+                <canvas id="paymentChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 4: Hourly Rides + Status Classes + Quick Actions -->
+    <div class="grid-2">
+        <div class="card">
+            <h3>🕐 HOURLY RIDE DEMAND</h3>
+            <div class="chart-container" style="height:200px;">
+                <canvas id="hourlyChart"></canvas>
+            </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:0;">
+            <div class="card" style="margin-bottom:0;">
+                <h3>🛺 RIDE STATUS CLASSES</h3>
+                <ul class="status-list">
+                    <li><span class="s-name">✅ Completed</span><span class="status-badge badge-completed">341</span></li>
+                    <li><span class="s-name">❌ Declined</span><span class="status-badge badge-declined">75</span></li>
+                    <li><span class="s-name">🔄 Accepted</span><span class="status-badge badge-accepted">57</span></li>
+                    <li><span class="s-name">🚫 Cancelled</span><span class="status-badge badge-cancelled">27</span></li>
+                </ul>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+                <h3>⚡ QUICK ACTIONS</h3>
+                <div class="actions-grid">
+                    <a href="/booking" class="action-btn">
+                        <span class="a-icon">🗺️</span>
+                        <div><div class="a-title">Book Ride</div><div class="a-sub">GPS + AI</div></div>
+                    </a>
+                    <a href="/driver" class="action-btn">
+                        <span class="a-icon">🛺</span>
+                        <div><div class="a-title">Driver Panel</div><div class="a-sub">Accept/Decline</div></div>
+                    </a>
+                    <a href="/booking" class="action-btn">
+                        <span class="a-icon">📊</span>
+                        <div><div class="a-title">Earnings</div><div class="a-sub">80/10/10</div></div>
+                    </a>
+                    <a href="/logout" class="action-btn">
+                        <span class="a-icon">🚪</span>
+                        <div><div class="a-title">Logout</div><div class="a-sub">End Session</div></div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="footer">🛺 Mumbai Auto Rickshaw Union Platform — Driver 80% | Admin 10% | Union 10%</div>
+
+<script>
+    const chartDefaults = {
+        plugins: { legend: { labels: { color: 'rgba(255,255,255,0.7)', font: { size: 11 } } } },
+        scales: {
+            x: { ticks: { color: 'rgba(255,255,255,0.5)', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: 'rgba(255,255,255,0.5)', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+    };
+
+    // 1. DAILY EARNINGS BAR CHART
+    new Chart(document.getElementById('dailyChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            datasets: [
+                {
+                    label: 'Driver (₹)',
+                    data: [720, 850, 680, 920, 1100, 1350, 800],
+                    backgroundColor: 'rgba(76,175,80,0.7)',
+                    borderRadius: 6
+                },
+                {
+                    label: 'Admin (₹)',
+                    data: [90, 106, 85, 115, 137, 168, 100],
+                    backgroundColor: 'rgba(33,150,243,0.7)',
+                    borderRadius: 6
+                },
+                {
+                    label: 'Union (₹)',
+                    data: [90, 106, 85, 115, 137, 168, 100],
+                    backgroundColor: 'rgba(255,179,71,0.7)',
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: 'rgba(255,255,255,0.7)', font: { size: 10 } } } },
+            scales: {
+                x: { stacked: false, ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                y: { ticks: { color: 'rgba(255,255,255,0.5)', callback: v => '₹'+v }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+        }
+    });
+
+    // 2. MONTHLY LINE CHART
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'line',
+        data: {
+            labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+            datasets: [
+                {
+                    label: 'Total Fare (₹)',
+                    data: [7200,6800,8100,7600,8900,9200,8400,8700,7900,9100,8600,9624],
+                    borderColor: '#FFB347',
+                    backgroundColor: 'rgba(255,179,71,0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#FFB347',
+                    pointRadius: 4
+                },
+                {
+                    label: 'Driver Earnings (₹)',
+                    data: [5760,5440,6480,6080,7120,7360,6720,6960,6320,7280,6880,7699],
+                    borderColor: '#4CAF50',
+                    backgroundColor: 'rgba(76,175,80,0.05)',
+                    fill: false,
+                    tension: 0.4,
+                    pointBackgroundColor: '#4CAF50',
+                    pointRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: 'rgba(255,255,255,0.7)', font: { size: 10 } } } },
+            scales: {
+                x: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                y: { ticks: { color: 'rgba(255,255,255,0.5)', callback: v => '₹'+v }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+        }
+    });
+
+    // 3. RIDE STATUS DONUT
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Completed', 'Declined', 'Accepted', 'Cancelled'],
+            datasets: [{
+                data: [341, 75, 57, 27],
+                backgroundColor: ['rgba(76,175,80,0.8)','rgba(255,59,59,0.8)','rgba(33,150,243,0.8)','rgba(255,152,0,0.8)'],
+                borderColor: ['#4CAF50','#ff6b6b','#2196F3','#FF9800'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { color: 'rgba(255,255,255,0.7)', font: { size: 10 }, padding: 10 } }
+            }
+        }
+    });
+
+    // 4. PROFIT SPLIT PIE
+    new Chart(document.getElementById('profitChart'), {
+        type: 'pie',
+        data: {
+            labels: ['Driver 80%', 'Admin 10%', 'Union 10%'],
+            datasets: [{
+                data: [80, 10, 10],
+                backgroundColor: ['rgba(76,175,80,0.8)','rgba(33,150,243,0.8)','rgba(255,179,71,0.8)'],
+                borderColor: ['#4CAF50','#2196F3','#FFB347'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { color: 'rgba(255,255,255,0.7)', font: { size: 10 }, padding: 10 } }
+            }
+        }
+    });
+
+    // 5. PAYMENT METHOD
+    new Chart(document.getElementById('paymentChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Cash', 'UPI', 'Paytm', 'PhonePe', 'GooglePay'],
+            datasets: [{
+                data: [35, 28, 15, 12, 10],
+                backgroundColor: [
+                    'rgba(255,179,71,0.8)',
+                    'rgba(76,175,80,0.8)',
+                    'rgba(33,150,243,0.8)',
+                    'rgba(156,39,176,0.8)',
+                    'rgba(255,87,34,0.8)'
+                ],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { color: 'rgba(255,255,255,0.7)', font: { size: 10 }, padding: 8 } }
+            }
+        }
+    });
+
+    // 6. HOURLY DEMAND
+    new Chart(document.getElementById('hourlyChart'), {
+        type: 'bar',
+        data: {
+            labels: ['5AM','6AM','7AM','8AM','9AM','10AM','11AM','12PM','1PM','2PM','3PM','4PM','5PM','6PM','7PM','8PM','9PM','10PM','11PM'],
+            datasets: [{
+                label: 'Rides',
+                data: [5,12,28,52,68,45,30,35,28,22,25,38,72,85,65,42,30,18,10],
+                backgroundColor: (ctx) => {
+                    const val = ctx.raw;
+                    if (val >= 60) return 'rgba(255,59,59,0.8)';
+                    if (val >= 40) return 'rgba(255,179,71,0.8)';
+                    return 'rgba(33,150,243,0.7)';
+                },
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: 'rgba(255,255,255,0.4)', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.03)' } },
+                y: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+    "model": "RandomForestClassifier",
+    "trained_on": "2026-02-28 23:53:23",
+    "total_rows": 800,
+    "train_rows": 640,
+    "test_rows": 160,
+    "features": [
+        "distance_km",
+        "duration_min",
+        "fare_amount_inr",
+        "fare_per_km",
+        "speed_kmph",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "is_night",
+        "is_peak",
+        "pickup_lat",
+        "pickup_lng",
+        "dropoff_lat",
+        "dropoff_lng",
+        "pickup_location_enc",
+        "dropoff_location_enc",
+        "payment_method_enc",
+        "dist_bucket_enc"
+    ],
+    "classes": [
+        "accepted",
+        "cancelled",
+        "completed",
+        "declined"
+    ],
+    "test_accuracy": 94.38,
+    "f1_score": 94.37,
+    "cv_mean": 86.56,
+    "cv_std": 0.58,
+    "profit_sharing": {
+        "driver": "80%",
+        "admin": "10%",
+        "union": "10%"
+    }
+}
